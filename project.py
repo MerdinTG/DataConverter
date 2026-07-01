@@ -2,19 +2,11 @@ import sys
 import json
 import yaml
 import xml.etree.ElementTree as ET
+import tkinter as tk
+from tkinter import messagebox
 
-def main():
-    if len(sys.argv) != 3:
-        print("Użycie:")
-        print("python project.py <plik_wejściowy> <plik_wyjściowy>")
-        return
 
-    input_file = sys.argv[1]
-    output_file = sys.argv[2]
-
-    print("Plik wejściowy:", input_file)
-    print("Plik wyjściowy:", output_file)
-
+def convert_file(input_file, output_file):
     try:
         # Odczyt pliku
         with open(input_file, "r", encoding="utf-8") as file:
@@ -25,39 +17,84 @@ def main():
             elif input_file.endswith(".yaml") or input_file.endswith(".yml"):
                 data = yaml.safe_load(file)
 
-            else:
-                print("Błąd: Nieobsługiwany format pliku wejściowego.")
-                return
+            elif input_file.endswith(".xml"):
+                tree = ET.parse(file)
+                root = tree.getroot()
 
-        print("\nPlik został poprawnie odczytany.")
+                data = {}
+                for child in root:
+                    data[child.tag] = child.text
+
+            else:
+                messagebox.showerror("Błąd", "Nieobsługiwany format pliku wejściowego.")
+                return
 
         # Zapis pliku
-        with open(output_file, "w", encoding="utf-8") as file:
-
-            if output_file.endswith(".json"):
+        if output_file.endswith(".json"):
+            with open(output_file, "w", encoding="utf-8") as file:
                 json.dump(data, file, indent=4, ensure_ascii=False)
 
-            elif output_file.endswith(".yaml") or output_file.endswith(".yml"):
+        elif output_file.endswith(".yaml") or output_file.endswith(".yml"):
+            with open(output_file, "w", encoding="utf-8") as file:
                 yaml.dump(data, file, allow_unicode=True)
 
-            else:
-                print("Błąd: Nieobsługiwany format pliku wyjściowego.")
-                return
+        elif output_file.endswith(".xml"):
+            root = ET.Element("root")
 
-        print(f"Dane zostały zapisane do pliku: {output_file}")
+            for key, value in data.items():
+                child = ET.SubElement(root, key)
+                child.text = str(value)
+
+            tree = ET.ElementTree(root)
+            tree.write(output_file, encoding="utf-8", xml_declaration=True)
+
+        else:
+            messagebox.showerror("Błąd", "Nieobsługiwany format pliku wyjściowego.")
+            return
+
+        messagebox.showinfo("Sukces", "Konwersja zakończona.")
 
     except FileNotFoundError:
-        print("Błąd: Nie znaleziono pliku.")
+        messagebox.showerror("Błąd", "Nie znaleziono pliku.")
 
     except json.JSONDecodeError:
-        print("Błąd: Niepoprawny format JSON.")
+        messagebox.showerror("Błąd", "Niepoprawny format JSON.")
 
     except yaml.YAMLError:
-        print("Błąd: Niepoprawny format YAML.")
+        messagebox.showerror("Błąd", "Niepoprawny format YAML.")
+
+    except ET.ParseError:
+        messagebox.showerror("Błąd", "Niepoprawny format XML.")
 
     except Exception as e:
-        print(f"Wystąpił nieoczekiwany błąd: {e}")
+        messagebox.showerror("Błąd", str(e))
 
 
-if __name__ == "__main__":
-    main()
+def convert():
+    input_file = input_entry.get()
+    output_file = output_entry.get()
+
+    if input_file == "" or output_file == "":
+        messagebox.showerror("Błąd", "Wypełnij oba pola.")
+        return
+
+    convert_file(input_file, output_file)
+
+
+window = tk.Tk()
+window.title("Data Converter")
+window.geometry("400x180")
+
+tk.Label(window, text="Plik wejściowy").pack(pady=5)
+
+input_entry = tk.Entry(window, width=40)
+input_entry.pack()
+
+tk.Label(window, text="Plik wyjściowy").pack(pady=5)
+
+output_entry = tk.Entry(window, width=40)
+output_entry.pack()
+
+tk.Button(window, text="Konwertuj", command=convert).pack(pady=15)
+
+window.mainloop()
