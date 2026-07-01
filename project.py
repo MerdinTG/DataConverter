@@ -1,6 +1,7 @@
 import sys
 import json
 import yaml
+import threading
 import xml.etree.ElementTree as ET
 import tkinter as tk
 from tkinter import messagebox
@@ -78,7 +79,12 @@ def convert():
         messagebox.showerror("Błąd", "Wypełnij oba pola.")
         return
 
-    convert_file(input_file, output_file)
+    # Uruchomienie konwersji w osobnym wątku
+    thread = threading.Thread(
+        target=convert_file,
+        args=(input_file, output_file)
+    )
+    thread.start()
 
 
 window = tk.Tk()
