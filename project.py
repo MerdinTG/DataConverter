@@ -15,17 +15,26 @@ def main():
     print("Plik wyjściowy:", output_file)
 
     try:
+        # Odczyt pliku JSON
         with open(input_file, "r", encoding="utf-8") as file:
             data = json.load(file)
 
         print("\nPlik został poprawnie odczytany.")
-        print(data)
+
+        # Zapis danych do nowego pliku JSON
+        with open(output_file, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4, ensure_ascii=False)
+
+        print(f"Dane zostały zapisane do pliku: {output_file}")
 
     except FileNotFoundError:
         print("Błąd: Nie znaleziono pliku.")
 
     except json.JSONDecodeError:
         print("Błąd: Niepoprawny format JSON.")
+
+    except Exception as e:
+        print(f"Wystąpił nieoczekiwany błąd: {e}")
 
 
 if __name__ == "__main__":
